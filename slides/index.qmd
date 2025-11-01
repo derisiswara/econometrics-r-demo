@@ -1,0 +1,554 @@
+---
+title: "![](images/ipb.png){width=5em}<br>Analisis Ekonometrika dengan R - Demo"
+# subtitle: "Determinan GDP per Capita dengan R"
+author: "Deri Siswara // November 1, 2025"
+# date: "November 2025"
+execute: 
+  echo: true
+  warning: false
+  message: false
+format:
+  revealjs:
+#    footer: "Analisis Ekonometrika Demo"
+    logo: "images/ipb.png"
+    width: 1600
+    height: 900
+    theme: slides.scss
+    highlight-style: a11y
+    transition: fade
+    incremental: false
+    slide-number: true
+revealjs-plugins:
+  - pointer
+---
+
+# Setup R & RStudio {.section}
+
+## Apa dan mengapa harus R untuk Ekonometrika?
+
+::: {style="font-size:1.5em"}
+- **R** adalah bahasa pemrograman untuk analisis statistik dan visualisasi data
+- **Open source** dan gratis
+- Didukung oleh komunitas yang besar
+- Ribuan packages untuk berbagai analisis
+- **Reproducible** research ->  Credibility ↑
+:::
+
+## Instalasi R dan RStudio
+::: {style="font-size:1.5em"}
+- **R** memerlukan Integrated Development Environment (IDE) untuk memudahkan penggunaan
+- **RStudio** adalah IDE paling populer untuk R
+- Selain RStudio, ada juga IDE lain seperti **Positron** dan **Visual Studio Code**
+:::
+![](https://bookdown.org/dsciencelabs/statistika_dasar/_book/images/Bab1/RStudio-Logo.png){width=30%}
+![](https://drmowinckels.io/blog/2024/positron/images/positron-logo.png){width=10%}
+![](https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Visual_Studio_Code_1.35_icon.svg/1200px-Visual_Studio_Code_1.35_icon.svg.png){width=10%}
+
+## Instalasi R dan RStudio
+::: {.columns}
+
+::: {.column width="50%"}
+1. Unduh dan install R dan RStudio dari [https://posit.co/download/rstudio-desktop/](https://posit.co/download/rstudio-desktop/)
+
+![](images/r.png){width=100%}
+:::
+
+::: {.column width="50%"}
+2. **RStudio** siap digunakan!
+   
+![](images/rstudio.png){width=100%}
+:::
+
+:::
+
+# Bahasa R Dasar {.section}
+## Packages {.subsection}
+**Install Packages yang Diperlukan:**
+
+```r
+install.packages(c("readxl", "plm", "lmtest", "sandwich", 
+                   "stargazer", "ggplot2", "dplyr", "tidyr", 
+                   "corrplot", "car"))
+```
+
+**Load Packages**
+
+```r
+library(readxl)         # Read Excel files
+library(plm)            # Panel data regression
+library(lmtest)         # Diagnostic tests
+library(sandwich)       # Robust standard errors
+library(stargazer)      # Publication-quality tables
+library(ggplot2)        # Visualization
+library(dplyr)          # Data manipulation
+library(tidyr)          # Data reshaping
+library(corrplot)       # Correlation plot
+library(car)            # VIF test
+```
+
+## Direktori Kerja/Folder {.subsection}
+
+```r
+# Set working directory
+setwd("C:/path/to/your/directory") # Ganti dengan direktori kerja Anda
+
+# Cek direktori kerja saat ini
+getwd()
+```
+- Di windows, gunakan tanda miring (/) atau dua backslash (\\) untuk path direktori.
+- Di MacOS/Linux, gunakan tanda miring (/).
+
+
+## Fungsi {.subsection}
+```r
+# Load data
+df <- read_xlsx("gdp_data.xlsx")
+```
+
+- Kode di atas digunakan untuk memuat data dari file Excel bernama "gdp_data.xlsx" ke dalam variabel `df`. `read_xlsx` adalah fungsi dari package `readxl` yang memungkinkan kita membaca file Excel.
+
+- `#` menandai komentar dalam kode R, yang tidak dieksekusi, dapat digunakan untuk memberikan penjelasan tentang kode tersebut.
+
+```r
+# Tampilkan 6 baris pertama data
+head(df)
+```
+Output yang dihasilkan:
+
+```r
+> head(df)
+# A tibble: 6 × 6
+  country     continent  year lifeExp      pop gdpPercap
+  <chr>       <chr>     <dbl>   <dbl>    <dbl>     <dbl>
+1 Afghanistan Asia       1952    28.8  8425333      779.
+2 Afghanistan Asia       1957    30.3  9240934      821.
+3 Afghanistan Asia       1962    32.0 10267083      853.
+4 Afghanistan Asia       1967    34.0 11537966      836.
+5 Afghanistan Asia       1972    36.1 13079460      740.
+6 Afghanistan Asia       1977    38.4 14880372      786.
+```
+
+# Demo Analisis Ekonometrika {.section}
+## Memuat dan Melihat Data {.subsection}
+**Load Data** 
+```r
+# Load data
+df <- read_xlsx("gdp_data.xlsx")
+```
+
+**Lihat Struktur Data**
+```r
+str(df)
+```
+Output yang dihasilkan:
+```r
+> str(df)
+tibble [1,704 × 6] (S3: tbl_df/tbl/data.frame)
+ $ country  : chr [1:1704] "Afghanistan" "Afghanistan" "Afghanistan" "Afghanistan" ...
+ $ continent: chr [1:1704] "Asia" "Asia" "Asia" "Asia" ...
+ $ year     : num [1:1704] 1952 1957 1962 1967 1972 ...
+ $ lifeExp  : num [1:1704] 28.8 30.3 32 34 36.1 ...
+ $ pop      : num [1:1704] 8425333 9240934 10267083 11537966 13079460 ...
+ $ gdpPercap: num [1:1704] 779 821 853 836 740 ...
+```
+
+## Data Preparation {.subsection}
+```r
+# Data transformation
+df <- df %>%
+  mutate(
+    log_gdpPercap = log(gdpPercap),          # Log GDP per capita
+    log_pop = log(pop),                       # Log population
+    lifeExp_sq = lifeExp^2,                   # Life expectancy squared
+    continent_factor = as.factor(continent),  # Continent as factor
+    year_factor = as.factor(year)             # Year as factor
+  )
+
+# Data untuk cross-section (tahun 2007)
+df_2007 <- df %>% filter(year == 2007)
+```
+
+- Kode di atas melakukan transformasi data dengan menambahkan beberapa variabel baru (hasil transformasi), seperti log GDP per kapita, log populasi, kuadrat harapan hidup, serta mengubah variabel kontinen dan tahun menjadi faktor. Selain itu, juga dibuat subset data untuk tahun 2007 guna analisis cross-section.
+- `%>%` adalah operator pipe dari package `dplyr` yang digunakan untuk mengalirkan hasil dari satu fungsi ke fungsi berikutnya, membuat kode lebih mudah dibaca dan ditulis.
+
+## Descriptive Statistics {.subsection}
+```r
+summary_vars <- df_2007 %>%
+  select(gdpPercap, lifeExp, pop) %>%
+  summary()
+print(summary_vars)
+``` 
+
+Output yang dihasilkan:
+```r
+> print(summary_vars)
+   gdpPercap          lifeExp           pop           
+ Min.   :  277.6   Min.   :39.61   Min.   :1.996e+05  
+ 1st Qu.: 1624.8   1st Qu.:57.16   1st Qu.:4.508e+06  
+ Median : 6124.4   Median :71.94   Median :1.052e+07  
+ Mean   :11680.1   Mean   :67.01   Mean   :4.402e+07  
+ 3rd Qu.:18008.8   3rd Qu.:76.41   3rd Qu.:3.121e+07  
+ Max.   :49357.2   Max.   :82.60   Max.   :1.319e+09 
+```
+
+## Descriptive Statistics {.subsection}
+Atau
+```r
+library(psych)
+df_2007 %>%
+  select(gdpPercap, lifeExp, pop) %>%
+  describe()
+```
+Output yang dihasilkan:
+```r
+          vars   n        mean           sd      median     trimmed         mad       min          max
+gdpPercap    1 142    11680.07     12859.94     6124.37     9614.17     7522.41    277.55 4.935719e+04
+lifeExp      2 142       67.01        12.07       71.94       68.11       11.01     39.61 8.260000e+01
+pop          3 142 44021219.57 147621397.90 10517531.00 18112753.95 12212489.77 199579.00 1.318683e+09
+                 range  skew kurtosis          se
+gdpPercap 4.907964e+04  1.20     0.25     1079.18
+lifeExp   4.299000e+01 -0.67    -0.87        1.01
+pop       1.318484e+09  7.25    55.42 12388112.52
+```
+
+## Data Visualization {.subsection}
+```r
+p1 <- ggplot(df_2007, aes(x = lifeExp, y = gdpPercap, color = continent)) +
+  geom_point(alpha = 0.7, size = 3) +
+  scale_y_log10() +
+  labs(title = "GDP per Capita vs Life Expectancy (2007)",
+       x = "Life Expectancy (years)",
+       y = "GDP per Capita (log scale)",
+       color = "Continent") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+print(p1)
+```
+![](images/viz.png){width=70%}
+
+## Analisis Korelasi {.subsection}
+```r
+cor_vars <- df_2007 %>%
+  select(log_gdpPercap, lifeExp, log_pop)
+
+cor_matrix <- cor(cor_vars, use = "complete.obs")
+print(round(cor_matrix, 3))
+```
+
+Output yang dihasilkan:
+```r
+> print(round(cor_matrix, 3))
+              log_gdpPercap lifeExp log_pop
+log_gdpPercap         1.000   0.809  -0.046
+lifeExp               0.809   1.000   0.065
+log_pop              -0.046   0.065   1.000
+```
+
+## Analisis Regresi OLS {.subsection}
+```r
+# Model 1: Simple regression
+model1_ols <- lm(log_gdpPercap ~ lifeExp, data = df_2007)
+
+# Model 2: Multiple regression
+model2_ols <- lm(log_gdpPercap ~ lifeExp + log_pop, data = df_2007)
+
+# Model 3: With quadratic term
+model3_ols <- lm(log_gdpPercap ~ lifeExp + lifeExp_sq + log_pop, data = df_2007)
+
+# Model 4: With continent fixed effects
+model4_ols <- lm(log_gdpPercap ~ lifeExp + log_pop + continent_factor, data = df_2007)
+```
+
+```r
+# Display results
+summary(model1_ols)
+summary(model2_ols)
+summary(model3_ols)
+summary(model4_ols)
+```
+
+## Analisis Regresi OLS
+```r
+> summary(model1_ols)
+
+Call:
+lm(formula = log_gdpPercap ~ lifeExp, data = df_2007)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.55340 -0.55461 -0.01641  0.53984  2.30242 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  2.52747    0.37988   6.653 5.97e-10 ***
+lifeExp      0.09086    0.00558  16.283  < 2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.7999 on 140 degrees of freedom
+Multiple R-squared:  0.6544,	Adjusted R-squared:  0.652 
+F-statistic: 265.2 on 1 and 140 DF,  p-value: < 2.2e-16
+```
+
+## Analisis Regresi OLS
+```r
+# Stargazer output (publication-quality table)
+stargazer(model1_ols, model2_ols, model3_ols, model4_ols,
+          type = "text",
+          title = "OLS Regression Results: Determinants of GDP per Capita (2007)",
+          dep.var.labels = "Log GDP per Capita",
+          covariate.labels = c("Life Expectancy", "Life Exp Squared", 
+                               "Log Population", "Americas", "Asia", 
+                               "Europe", "Oceania"),
+          omit.stat = c("f", "ser"),
+          digits = 3)
+```
+Output yang dihasilkan:
+```r
+OLS Regression Results: Determinants of GDP per Capita (2007)
+=====================================================
+                         Dependent variable:         
+                 ------------------------------------
+                          Log GDP per Capita         
+                   (1)      (2)       (3)      (4)   
+-----------------------------------------------------
+Life Expectancy  0.091*** 0.092*** -0.352*** 0.077***
+                 (0.006)  (0.006)   (0.059)  (0.009) 
+                                                     
+Life Exp Squared                   0.004***          
+                                   (0.0005)          
+                                                     
+Log Population            -0.088**  -0.064*  -0.076* 
+                          (0.044)   (0.037)  (0.045) 
+                                                     
+Americas                                      0.134  
+                                             (0.253) 
+                                                     
+Asia                                          0.126  
+                                             (0.231) 
+                                                     
+Europe                                       0.766***
+                                             (0.269) 
+                                                     
+Oceania                                       0.832  
+                                             (0.597) 
+                                                     
+Constant         2.527*** 3.911*** 16.923*** 4.497***
+                 (0.380)  (0.784)   (1.847)  (0.902) 
+                                                     
+-----------------------------------------------------
+Observations       142      142       142      142   
+R2                0.654    0.664     0.762    0.695  
+Adjusted R2       0.652    0.659     0.757    0.682  
+=====================================================
+Note:                     *p<0.1; **p<0.05; ***p<0.01
+```          
+
+## Uji Asumsi Klasik {.subsection}
+```r
+# Test for heteroskedasticity (Breusch-Pagan test)
+bp_test <- bptest(model4_ols)
+print(bp_test)
+
+# Test for autocorrelation (Durbin-Watson test)
+dw_test <- dwtest(model4_ols)
+print(dw_test)
+
+# Test for normality of residuals (Shapiro-Wilk)
+shapiro_test <- shapiro.test(residuals(model4_ols))
+print(shapiro_test)
+```
+```r
+# Test for multicollinearity (VIF)
+vif_values <- vif(model4_ols)
+print(vif_values)
+
+# Robust standard errors (heteroskedasticity-consistent)
+robust_se <- coeftest(model4_ols, vcov = vcovHC(model4_ols, type = "HC1"))
+print(robust_se)
+```
+
+## Regresi Data Panel {.subsection}
+```r
+# Declare panel data structure
+pdata <- pdata.frame(df, index = c("country", "year"))
+```
+
+```r
+# Model 1: Pooled OLS
+model1_panel_pooled <- plm(log_gdpPercap ~ lifeExp + log_pop,
+                           data = pdata,
+                           model = "pooling")
+
+# Model 2: Fixed Effects (within)
+model2_panel_fe <- plm(log_gdpPercap ~ lifeExp + log_pop,
+                       data = pdata,
+                       model = "within",
+                       effect = "individual")
+
+# Model 3: Random Effects
+model3_panel_re <- plm(log_gdpPercap ~ lifeExp + log_pop,
+                       data = pdata,
+                       model = "random",
+                       effect = "individual")
+```
+
+- argumen `model` menentukan jenis model panel yang akan diestimasi, seperti pooled OLS, fixed effects, atau random effects.
+- argumen `effect` menentukan apakah efek tetap atau acak diterapkan pada individu (cross-section/unit), waktu (time), atau keduanya (twoways).
+
+## Diagnostik Model Panel {.subsection}
+**F Test (Pooled OLS vs Fixed Effects):**
+```r
+# F test: Pooled OLS vs Fixed Effects
+f_test <- pFtest(model2_panel_fe, model1_panel_pooled)
+print(f_test)
+```
+**Hausman Test (Fixed Effects vs Random Effects):**
+```r
+# Hausman Test: Fixed Effects vs Random Effects
+hausman_test <- phtest(model2_panel_fe, model3_panel_re)
+print(hausman_test)
+```
+**Breusch-Pagan LM Test (Pooled OLS vs Random Effects):**
+```r
+# Breusch-Pagan LM test: Pooled OLS vs Random Effects
+bp_lm_test <- plmtest(model1_panel_pooled, type = "bp")
+print(bp_lm_test)
+```
+
+## Diagnostik Model Panel {.subsection}
+**Serial Autocorrelation Test:**
+```r
+# Test for serial correlation
+serial_test <- pbgtest(model2_panel_fe)
+print(serial_test)
+```
+**Cross-Sectional Dependence Test:**
+```r
+# Test for cross-sectional dependence
+cd_test <- pcdtest(model2_panel_fe, test = "lm")
+print(cd_test)
+```
+
+**Heteroskedasticity Test:**
+```r
+# Test for heteroskedasticity
+het_test <- bptest(model2_panel_fe)
+print(het_test)
+```
+
+- Jika terjadi pelanggaran asumsi klasik, gunakan robust standard errors tauau metode estimasi lainnya seperti GMM, Spatial Econometrics, dsb.
+
+## Robust Standard Errors {.subsection}
+```r
+# Cluster-robust standard errors (clustered by country)
+robust_panel <- coeftest(model2_panel_fe, 
+                         vcov = vcovHC(model2_panel_fe, 
+                                       type = "HC1", 
+                                       cluster = "group"))
+print(robust_panel)
+```
+
+- Pilihan argumen `cluster` dapat diatur ke "group" (cross-section) atau "time" (waktu) tergantung pada struktur data panel Anda.
+
+## Robustness Check {.subsection}
+
+```r
+# Robustness 1: Exclude influential observations
+# Find countries with extreme GDP
+extreme_countries <- df_2007 %>%
+  filter(gdpPercap > quantile(gdpPercap, 0.95) | 
+           gdpPercap < quantile(gdpPercap, 0.05)) %>%
+  select(country, gdpPercap)
+
+cat("\nExtreme GDP countries (top and bottom 5%):\n")
+print(extreme_countries)
+
+df_robust <- df %>%
+  filter(!(country %in% extreme_countries$country))
+
+pdata_robust <- pdata.frame(df_robust, index = c("country", "year"))
+
+model_robust <- plm(log_gdpPercap ~ lifeExp + log_pop,
+                    data = pdata_robust,
+                    model = "within",
+                    effect = "individual")
+
+summary(model_robust)
+```
+```r
+# Robustness 2: Different time period
+df_recent <- df %>% filter(year >= 1997)
+pdata_recent <- pdata.frame(df_recent, index = c("country", "year"))
+
+model_recent <- plm(log_gdpPercap ~ lifeExp + log_pop,
+                    data = pdata_recent,
+                    model = "within",
+                    effect = "individual")
+
+summary(model_recent)
+```
+
+## Heterogeneity Analysis {.subsection}
+```r
+# Run FE regression by continent
+continents <- unique(df$continent)
+
+heterogeneity_results <- list()
+
+for (cont in continents) {
+  df_cont <- df %>% filter(continent == cont)
+  
+  # Check if there's enough variation
+  if (length(unique(df_cont$country)) > 5) {
+    pdata_cont <- pdata.frame(df_cont, index = c("country", "year"))
+    
+    model_cont <- tryCatch({
+      plm(log_gdpPercap ~ lifeExp + log_pop,
+          data = pdata_cont,
+          model = "within",
+          effect = "individual")
+    }, error = function(e) NULL)
+    
+    if (!is.null(model_cont)) {
+      heterogeneity_results[[cont]] <- model_cont
+      cat("\n", cont, ":\n", sep = "")
+      print(summary(model_cont))
+    }
+  }
+}
+```
+
+- Salah satu kelebihan analisis di R adalah kemudahan dalam melakukan analisis heterogenitas dengan loop untuk setiap subkelompok (misalnya, benua).
+
+## Data Panel Dinamis
+**Arellano-Bond GMM**
+```r
+# Arellano-Bond (Difference GMM)
+model_ab <- pgmm(
+  log_gdpPercap ~ lag(log_gdpPercap, 1) + lifeExp + log_pop | 
+    lag(log_gdpPercap, 2:99) + lag(lifeExp, 2:99) + lag(log_pop, 2:99),
+  data = pdata,
+  effect = "individual",
+  model = "onestep",
+  transformation = "ld"
+)
+
+summary(model_ab)
+```
+
+**System GMM**
+```r
+model_sys <- pgmm(
+  log_gdpPercap ~ lag(log_gdpPercap, 1) + lifeExp + log_pop | 
+    lag(log_gdpPercap, 2:99) + lag(lifeExp, 2:99) + lag(log_pop, 2:99),
+  data = pdata,
+  effect = "individual",
+  model = "onestep",
+  transformation = "ld"
+)
+
+summary(model_sys)
+```
+
+# Terima Kasih {.section}
